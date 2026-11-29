@@ -135,7 +135,7 @@ def _get_module_ctx_platform(module_ctx):
 
     return "{}_{}".format(os_key, arch_key)
 
-def _generate_provider_hashes_inline(module_ctx, provider_source, version, terraform_version, new_facts):
+def _generate_provider_hashes_inline(module_ctx, provider_source, version, terraform_version):
     """Generate provider hashes using terraform providers lock inline.
 
     This function runs terraform directly within the module extension context,
@@ -147,7 +147,6 @@ def _generate_provider_hashes_inline(module_ctx, provider_source, version, terra
         provider_source: Provider source (e.g., "hashicorp/aws")
         version: Provider version (e.g., "6.26.0")
         terraform_version: Terraform version to use
-        new_facts: Facts to persist, including the hash generation tool
 
     Returns:
         Dict with "h1" and "zh" keys containing hash lists
@@ -178,7 +177,6 @@ def _generate_provider_hashes_inline(module_ctx, provider_source, version, terra
         spec.sums_url,
         spec.platform_files,
     )
-    new_facts[tool_key] = tool_record
     tool_sha256 = tool_record["sha256"].get(platform)
     if not tool_sha256:
         fail("Missing Terraform checksum for {} {}".format(terraform_version, platform))
@@ -393,7 +391,6 @@ def _tf_providers_impl(module_ctx):
             provider_source,
             version,
             terraform_version or _DEFAULT_TERRAFORM_VERSION,
-            new_hashes,
             _generate_provider_hashes_inline,
         )
 

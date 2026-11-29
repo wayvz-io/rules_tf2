@@ -39,7 +39,7 @@ def provider_download_attributes(provider_source, version, platform, record):
         "sha256": download["sha256"],
     }
 
-def resolve_provider_facts(module_ctx, cached, provider_source, version, terraform_version, new_facts, generate_hashes):
+def resolve_provider_facts(module_ctx, cached, provider_source, version, terraform_version, generate_hashes):
     """Reuse complete facts or resolve lock hashes and platform archive metadata.
 
     Args:
@@ -48,7 +48,6 @@ def resolve_provider_facts(module_ctx, cached, provider_source, version, terrafo
         provider_source: Registry namespace and provider name.
         version: Provider version.
         terraform_version: Terraform version for lock hash generation.
-        new_facts: Facts receiving the hash generation tool checksum.
         generate_hashes: Function returning Terraform h1 and zh hash lists.
 
     Returns:
@@ -56,7 +55,7 @@ def resolve_provider_facts(module_ctx, cached, provider_source, version, terrafo
     """
     if provider_facts_complete(cached):
         return cached
-    hashes = generate_hashes(module_ctx, provider_source, version, terraform_version, new_facts)
+    hashes = generate_hashes(module_ctx, provider_source, version, terraform_version)
     hashes["downloads"] = resolve_provider_downloads(module_ctx, provider_source, version, hashes["zh"])
     return hashes
 

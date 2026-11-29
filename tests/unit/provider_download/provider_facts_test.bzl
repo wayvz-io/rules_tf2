@@ -16,7 +16,7 @@ def _metadata_read(output):
         "download_url": "https://example.com/{}.zip".format("_".join(platform)),
     })
 
-def _unexpected_generation(_module_ctx, _provider_source, _version, _terraform_version, _new_facts):
+def _unexpected_generation(_module_ctx, _provider_source, _version, _terraform_version):
     fail("Complete facts must not run Terraform or resolve registry metadata")
 
 def _facts_test_impl(ctx):
@@ -35,7 +35,6 @@ def _facts_test_impl(ctx):
         "cloudflare/cloudflare",
         "5.28.1",
         "1.14.2",
-        {},
         _unexpected_generation,
     ))
     for platform in PROVIDER_PLATFORMS:
