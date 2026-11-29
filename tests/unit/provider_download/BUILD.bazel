@@ -1,0 +1,5 @@
+"""Provider archive fact tests."""
+
+load(":provider_facts_test.bzl", "provider_facts_test")
+
+provider_facts_test(name = "provider_facts_test")

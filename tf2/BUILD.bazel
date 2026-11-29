@@ -38,6 +38,7 @@ bzl_library(
         "//tf2/modules/registry:alias",
         "//tf2/modules/repository:terraform_modules",
         "//tf2/providers/download:provider_download_repository",
+        "//tf2/providers/download:provider_facts",
         "//tf2/providers/repository:hcl_parser",
         "//tf2/providers/repository:terraform_providers",
         "//tf2/providers/repository:versions",

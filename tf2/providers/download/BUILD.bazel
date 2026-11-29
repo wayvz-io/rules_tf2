@@ -13,3 +13,8 @@ bzl_library(
     name = "provider_http_files",
     srcs = ["provider_http_files.bzl"],
 )
+
+bzl_library(
+    name = "provider_facts",
+    srcs = ["provider_facts.bzl"],
+)
