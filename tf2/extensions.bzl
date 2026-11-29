@@ -12,6 +12,7 @@ load("//tf2/modules/download:module_registry_repository.bzl", "module_registry_r
 load("//tf2/modules/registry:alias.bzl", "generate_module_alias", "generate_repo_name")
 load("//tf2/modules/repository:terraform_modules.bzl", "terraform_modules")
 load("//tf2/providers/download:provider_download_repository.bzl", "provider_download_repository")
+load("//tf2/providers/download:provider_facts.bzl", "PROVIDER_PLATFORMS", "provider_download_attributes", "resolve_provider_facts")
 load("//tf2/providers/repository:hcl_parser.bzl", "parse_lock_hcl", "sanitize_provider_key")
 load("//tf2/providers/repository:terraform_providers.bzl", "terraform_providers")
 load("//tf2/providers/repository:versions.bzl", "get_tflint_plugin_version", "get_tool_version", "parse_versions_json")
@@ -91,6 +92,8 @@ _DEFAULT_TERRAFORM_VERSION = "1.14.2"
 # Platforms a remote executor may run tool actions on, whatever the host.
 _EXECUTOR_PLATFORMS = ["linux_amd64", "linux_arm64"]
 
+_PROVIDER_PLATFORMS = PROVIDER_PLATFORMS
+
 # Platforms to generate hashes for
 _TARGET_PLATFORMS = [
     "linux_amd64",
@@ -132,7 +135,7 @@ def _get_module_ctx_platform(module_ctx):
 
     return "{}_{}".format(os_key, arch_key)
 
-def _generate_provider_hashes_inline(module_ctx, provider_source, version, terraform_version):
+def _generate_provider_hashes_inline(module_ctx, provider_source, version, terraform_version, new_facts):
     """Generate provider hashes using terraform providers lock inline.
 
     This function runs terraform directly within the module extension context,
@@ -144,6 +147,7 @@ def _generate_provider_hashes_inline(module_ctx, provider_source, version, terra
         provider_source: Provider source (e.g., "hashicorp/aws")
         version: Provider version (e.g., "6.26.0")
         terraform_version: Terraform version to use
+        new_facts: Facts to persist, including the hash generation tool
 
     Returns:
         Dict with "h1" and "zh" keys containing hash lists
@@ -165,11 +169,26 @@ def _generate_provider_hashes_inline(module_ctx, provider_source, version, terra
 
     terraform_dir = module_ctx.path("_terraform_bin_{}".format(terraform_version.replace(".", "_")))
 
+    spec = terraform_fetch_spec(terraform_version, platform)
+    tool_key = facts_key("tool", "terraform", terraform_version)
+    tool_record, _cached = resolve_platform_hashes(
+        module_ctx,
+        module_ctx.facts,
+        tool_key,
+        spec.sums_url,
+        spec.platform_files,
+    )
+    new_facts[tool_key] = tool_record
+    tool_sha256 = tool_record["sha256"].get(platform)
+    if not tool_sha256:
+        fail("Missing Terraform checksum for {} {}".format(terraform_version, platform))
+
     module_ctx.report_progress("Downloading terraform {} for hash generation".format(terraform_version))
     module_ctx.download_and_extract(
         url = terraform_url,
         output = terraform_dir,
         type = "zip",
+        sha256 = tool_sha256,
     )
 
     terraform_path = terraform_dir.get_child("terraform")
@@ -365,26 +384,21 @@ def _tf_providers_impl(module_ctx):
         cached_hash_data = None
         if has_facts:
             # Facts lookup returns None if key doesn't exist
-            cached_hash_data = module_ctx.facts.get(provider_key, None)
+            cached_hash_data = module_ctx.facts.get("provider:v2:" + provider_key, None)
 
-        if cached_hash_data:
-            # Use cached hashes
-            new_hashes[provider_key] = cached_hash_data
-        else:
-            # Generate hashes for this provider
-            parts = provider_key.split(":")
-            provider_source, version = parts[0], parts[1]
-
-            hashes = _generate_provider_hashes_inline(
-                module_ctx,
-                provider_source,
-                version,
-                terraform_version or "1.14.2",
-            )
-            new_hashes[provider_key] = hashes
+        provider_source, version = provider_key.split(":")
+        new_hashes["provider:v2:" + provider_key] = resolve_provider_facts(
+            module_ctx,
+            cached_hash_data,
+            provider_source,
+            version,
+            terraform_version or _DEFAULT_TERRAFORM_VERSION,
+            new_hashes,
+            _generate_provider_hashes_inline,
+        )
 
         # Convert to format expected by provider_download_repository
-        hash_data = new_hashes[provider_key]
+        hash_data = new_hashes["provider:v2:" + provider_key]
         all_hashes = []
         if type(hash_data) == "dict":
             for hash_type in ["h1", "zh"]:
@@ -396,32 +410,14 @@ def _tf_providers_impl(module_ctx):
     # Create individual provider download repositories for each provider/version/platform
     created_repositories = {}
     if combined_providers:
-        platforms = [
-            ("linux", "amd64"),
-            ("linux", "arm64"),
-            ("darwin", "amd64"),
-            ("darwin", "arm64"),
-        ]
-
         for provider_source, versions in combined_providers.items():
             _, provider_name = provider_source.split("/")
 
             for version in versions:
                 provider_key = "{}:{}".format(provider_source, version)
 
-                # Get hashes for this provider:version
-                hashes = combined_hashes.get(provider_key, [])
-
-                # Extract zh hashes (hex SHA256) for download verification
-                zh_hashes = []
-                for hash_val in hashes:
-                    if hash_val.startswith("zh:"):
-                        zh_hashes.append(hash_val[3:])  # Remove "zh:" prefix
-
-                # Create a repository for each platform
-                for os_name, arch in platforms:
-                    platform_str = "{}_{}".format(os_name, arch)
-
+                record = new_hashes["provider:v2:" + provider_key]
+                for platform_str in _PROVIDER_PLATFORMS:
                     # Repository name: tf_provider_{name}_{version}_{os}_{arch}
                     repo_name = "tf_provider_{}_{}_{}".format(
                         provider_name,
@@ -432,11 +428,7 @@ def _tf_providers_impl(module_ctx):
                     # Create the provider download repository
                     provider_download_repository(
                         name = repo_name,
-                        provider_source = provider_source,
-                        version = version,
-                        os_name = os_name,
-                        arch = arch,
-                        sha256 = ",".join(zh_hashes) if zh_hashes else "",
+                        **provider_download_attributes(provider_source, version, platform_str, record)
                     )
 
                     # Track created repositories for terraform_providers to reference
