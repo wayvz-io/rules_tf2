@@ -40,11 +40,10 @@ platform(
     visibility = ["//visibility:public"],
 )
 
-# Platform for a shared remote Buildbarn cluster reached over the network (the
-# lab cluster over Tailscale; see //.bazelrc config `remote` and .bazelrc.user).
-# Same catthehacker act worker image as the local podman cluster, but the lab
-# scheduler advertises its queue as the bare tag (no digest) plus an explicit
-# cpu property, so the exec_properties are matched verbatim to that queue.
+# Platform for the office Bombora site reached over the network (see //.bazelrc
+# config `remote` and .bazelrc.user). Its workers run Bombora's action image and
+# match these exec_properties verbatim, so the image digest must be one a worker
+# advertises.
 platform(
     name = "remote_platform",
     constraint_values = [
@@ -54,7 +53,7 @@ platform(
     exec_properties = {
         "OSFamily": "linux",
         "cpu": "x86_64",
-        "container-image": "docker://ghcr.io/catthehacker/ubuntu:act-22.04",
+        "container-image": "docker://ghcr.io/wayvz-io/bombora-action-env@sha256:c848fb07444d23af4a165268cfc9520e8f82ac1a44285aa5b766ab5c5b9e1329",
     },
     visibility = ["//visibility:public"],
 )
