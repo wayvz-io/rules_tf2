@@ -94,9 +94,13 @@ build:rbe_local --verbose_failures
 # Connection details (endpoint + instance name) are environment-specific and are
 # intentionally NOT committed: put them in .bazelrc.user (gitignored), which is
 # try-import'd at the end of this file. See .bazelrc.user.example for the template.
-# The exec_properties on remote_platform must match the queue the cluster's
-# scheduler advertises, or actions queue forever with no matching worker.
+# The workers match exec properties exactly. OSFamily and cpu are set here; the
+# worker image (container-image) is environment-specific too, so CI passes
+# $BOMBORA_ACTION_IMAGE (exported by the runner) and local runs set it in
+# .bazelrc.user. Without a matching set, actions queue with no worker.
 build:remote --extra_execution_platforms=//tools/remote-toolchains:remote_platform
+build:remote --remote_default_exec_properties=OSFamily=linux
+build:remote --remote_default_exec_properties=cpu=x86_64
 build:remote --shell_executable=/bin/bash
 build:remote --action_env=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 build:remote --host_action_env=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

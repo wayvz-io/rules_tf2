@@ -12,6 +12,12 @@
 #   build:remote --remote_cache=grpc://bb.example.internal:8980    # same endpoint; explicit
 #   build:remote --remote_instance_name=
 #
+# Name the worker image the cluster advertises. The workers match exec
+# properties exactly, and //tools/remote-toolchains:remote_platform leaves
+# container-image to this setting:
+#
+#   build:remote --remote_default_exec_properties=container-image=docker://registry.example/image@sha256:...
+#
 # Then:  bazel build --config=remote //...
 #
 # Optionally report invocations to a BES backend (e.g. bb-portal / BuildBuddy)
@@ -20,5 +26,6 @@
 #   build --bes_backend=grpc://bb-portal.example.internal:8082    # gRPC, not https
 #   build --bes_results_url=https://bb-portal.example.internal/bazel-invocations/
 #
-# The `remote_platform` exec_properties in //tools/remote-toolchains must match
-# the queue the cluster's scheduler advertises, or actions queue with no worker.
+# The exec properties (OSFamily and cpu from .bazelrc, container-image from
+# here) must match what the cluster's workers advertise, or actions queue with
+# no worker.
