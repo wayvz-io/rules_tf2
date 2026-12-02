@@ -93,6 +93,15 @@
   ],
   "packageRules": [
     {
+      "description": "Digest and pin updates keep the same tag and only move the resolved hash, so merge them automatically like the minor and patch updates :automergeMinor already covers. Without this rule the action and image digest PRs pass CI and then wait for a person.",
+      "matchUpdateTypes": [
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "automerge": true
+    },
+    {
       "description": "versions.json is the mirror source of truth. tf_upgrade_providers only ever bumps WITHIN the current major (a new major is reported, never applied), and the offline provider mirror only carries pinned majors. Disabling majors here keeps Renovate in lockstep and avoids the aws ['5.x','6.x'] two-majors-one-key collision.",
       "matchDatasources": [
         "terraform-provider"
