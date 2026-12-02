@@ -21,7 +21,7 @@ In this tutorial, you'll create a simple Terraform module managed by Bazel using
 Let's add rules_tf2 as a dependency. Open your `MODULE.bazel` and add:
 
 \`\`\`starlark
-bazel_dep(name = "rules_tf2", version = "0.1.0")
+bazel_dep(name = "rules_tf2", version = "0.2.0")
 \`\`\`
 
 You should see no errors when you run `bazel mod deps`.

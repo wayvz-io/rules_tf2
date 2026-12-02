@@ -94,12 +94,12 @@ rules_tf2 is not on the Bazel Central Registry, so add it with a `git_override`
 in your `MODULE.bazel`:
 
 ```starlark
-bazel_dep(name = "rules_tf2", version = "0.1.0")
+bazel_dep(name = "rules_tf2", version = "0.2.0")
 
 git_override(
     module_name = "rules_tf2",
     remote = "https://github.com/wayvz-io/rules_tf2.git",
-    tag = "v0.1.0",
+    tag = "v0.2.0",
 )
 ```
 
