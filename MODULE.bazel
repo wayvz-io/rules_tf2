@@ -2,7 +2,7 @@
 
 module(
     name = "rules_tf2",
-    version = "0.1.0",
+    version = "0.2.0",
     bazel_compatibility = [">=8.5.0"],
 )
 
