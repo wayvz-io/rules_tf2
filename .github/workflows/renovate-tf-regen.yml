@@ -9,9 +9,6 @@ name: Renovate terraform regen
 # the regeneration here, on our own trusted in-cluster RBE runner, for Renovate's
 # PRs only, and commit the result back via the API so the commit is signed/verified
 # (the repo ruleset requires verified signatures; a plain runner `git push` is not).
-#
-# This is the terraform-provider twin of renovate-lockfile.yml (which does the same
-# round-trip for MODULE.bazel bazel_dep bumps).
 on:
   pull_request:
     branches: [main]
@@ -33,7 +30,7 @@ jobs:
     # Renovate's own branches only; ignore everyone else's versions.json edits.
     if: startsWith(github.head_ref, 'renovate/')
     name: Regenerate terraform config (RBE)
-    # Same in-cluster ARC runner as the CI `rbe` job and renovate-lockfile.yml:
+    # Same in-cluster ARC runner as the CI `rbe` job:
     # bb-clientd is started by the runner's job hook and keeps a warm repo cache
     # on PVC, so provider/module resolution stays fast.
     runs-on: bb-ci-worker-bombora
@@ -87,8 +84,11 @@ jobs:
           fi
 
       # Commit every regenerated file in one signed commit via GraphQL (verified) -
-      # satisfies the signed-commit ruleset. Author is github-actions[bot], which
-      # renovate.json lists in gitIgnoredAuthors so Renovate keeps managing the branch.
+      # satisfies the signed-commit ruleset. Author is github-actions[bot], and
+      # Renovate CE counts that commit as a hand edit: it stops rebasing the
+      # branch until someone ticks the PR's box on the Dependency Dashboard.
+      # gitIgnoredAuthors would prevent that, but it is a global-only option and
+      # the Mend server replaces the list set in the CE config (wayvz-io/iac).
       - name: Commit regenerated config (verified)
         if: steps.guard.outputs.skip != 'true' && steps.diff.outputs.changed == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
@@ -157,8 +157,7 @@ jobs:
       # Use github-script (octokit) rather than the `gh` CLI: the in-cluster
       # bb-ci-worker runner does not ship the gh binary (`gh: command not found`),
       # which silently failed this dispatch and left the regenerated head untested.
-      # This mirrors the github-script usage in the commit step above and the twin
-      # renovate-lockfile.yml.
+      # This mirrors the github-script usage in the commit step above.
       - name: Run CI on the regenerated head
         if: steps.guard.outputs.skip != 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9

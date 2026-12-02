@@ -90,9 +90,12 @@ use_repo(non_module_deps, "mdbook", "mdbook_linkcheck")
 
 # Go SDK configuration for development (only when rules_tf2 is root module).
 # Downloaded (hermetic) rather than host, so no host Go is required.
-# 1.25.3 matches the go directive in //go:go.mod (rules_go 0.61 supports it).
+# The version is the `go` directive in //go:go.mod. Renovate raises that
+# directive when a dependency needs a newer Go, and the SDK must follow it:
+# go_deps refuses a module that needs a newer Go than the SDK ("requires go >=
+# 1.26.0 (running go 1.25.3; GOTOOLCHAIN=local)").
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk", dev_dependency = True)
-go_sdk.download(version = "1.25.3")
+go_sdk.from_file(go_mod = "//go:go.mod")
 
 # The remote JDK (rules_java) and Go SDK self-register; only the LLVM CC
 # toolchain needs registering.

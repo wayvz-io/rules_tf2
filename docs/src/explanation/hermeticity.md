@@ -96,8 +96,9 @@ Go, or nix is required. A plain machine with Bazel is enough:
   pinned sysroot, so the build never touches the host's system compiler.
 - **Java:** the default remote JDK from `rules_java` — no host Java needed.
 - **Go:** the Go SDK is fetched hermetically via `rules_go`
-  (`go_sdk.download(...)`), not from the host `PATH`. This builds the ruleset's
-  own Go pieces (e.g. the `tf2` TFLint ruleset).
+  (`go_sdk.from_file(...)`, at the version in `go/go.mod`), not from the host
+  `PATH`. This builds the ruleset's own Go pieces (e.g. the `tf2` TFLint
+  ruleset).
 - **mdbook** (docs generation): a downloaded release binary (`@mdbook`).
 - **Terraform / TFLint / terraform-docs:** downloaded hermetically by the
   ruleset's own module extensions. Consuming projects get them the same way.
