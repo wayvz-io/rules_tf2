@@ -36,6 +36,13 @@ jobs:
           # Force the pinned Bazel; setup-bazel/bazelisk otherwise defaults to
           # latest and ignores .bazelversion (setup-bazel does not honor it).
           USE_BAZEL_VERSION: "9.1.1"
+          # "Free disk space" deletes /usr/local/lib/android, but the runner
+          # image still exports ANDROID_HOME pointing at it. rules_android
+          # (a transitive dependency) then tries to read that SDK and analysis
+          # fails with "No Android SDK apis found". Empty values make it
+          # create an empty SDK repository instead.
+          ANDROID_HOME: ""
+          ANDROID_SDK_ROOT: ""
         run: |
           echo "Running tests to ensure release quality..."
           bazel test //...
