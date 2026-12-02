@@ -49,7 +49,11 @@ jobs:
 
       - name: Extract version from tag
         id: version
-        run: echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          echo "version=${TAG}" >> $GITHUB_OUTPUT
+          # MODULE.bazel declares the version without the tag's "v" prefix.
+          echo "module_version=${TAG#v}" >> $GITHUB_OUTPUT
 
       - name: Generate Release Notes
         id: release_notes
@@ -73,7 +77,7 @@ jobs:
           echo "" >> release_notes.md
           echo "Add to your \`MODULE.bazel\`:" >> release_notes.md
           echo '```starlark' >> release_notes.md
-          echo 'bazel_dep(name = "rules_tf2", version = "${{ steps.version.outputs.version }}")' >> release_notes.md
+          echo 'bazel_dep(name = "rules_tf2", version = "${{ steps.version.outputs.module_version }}")' >> release_notes.md
           echo 'archive_override(' >> release_notes.md
           echo '    module_name = "rules_tf2",' >> release_notes.md
           echo '    urls = ["https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/rules_tf2-${{ steps.version.outputs.version }}.tar.gz"],' >> release_notes.md
