@@ -20,7 +20,7 @@ bazel_dep(name = "stardoc", version = "0.8.1")
 # (.bazelrc) is addressable from the root module's repo mapping. Dev-only: the
 # flag applies only when rules_tf2 is the root module, so consumers keep the
 # protobuf version their own dependency graph selects.
-bazel_dep(name = "protobuf", version = "35.1", dev_dependency = True)
+bazel_dep(name = "protobuf", version = "36.2", dev_dependency = True)
 
 # Hermetic buildifier for the BUILD-file lint test (//:buildifier_test). Replaces
 # the nix dev-shell's buildifier so the lint test runs on a bare runner.
