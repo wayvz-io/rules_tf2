@@ -4,7 +4,7 @@
     "hashicorp/null": ["3.3.2"],
     "hashicorp/local": ["2.9.1"],
     "hashicorp/archive": ["2.8.1"],
-    "hashicorp/aws": ["5.100.0","6.74.0"],
+    "hashicorp/aws": ["5.100.0","6.75.0"],
     "hashicorp/azurerm": ["4.81.0"],
     "hashicorp/google": ["6.50.0"]
   },
